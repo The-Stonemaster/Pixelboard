@@ -19,8 +19,8 @@ android {
         applicationId = "app.pixelboard"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.8"
+        versionCode = 9
+        versionName = "0.9"
     }
     signingConfigs {
         if (!signing.isEmpty) create("release") {

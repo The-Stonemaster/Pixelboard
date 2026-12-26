@@ -5,8 +5,10 @@ Eigene Apps für 16x16-Pixelpanels, die sonst mit der iDotMatrix-App laufen. Die
 - [`android/`](android/README.md): App ab Android 9
 - [`windows/`](windows/README.md): Programm für Windows 10
 
-**Herunterladen:** Unter [Releases](https://github.com/The-Stonemaster/Pixelboard/releases/latest) liegen `Pixelboard.apk` und
-`Pixelboard.exe`. Ab Version 0.7 sucht jede App beim Start dort nach einer neueren Version und bietet sie an.
+**Herunterladen:** Unter [Releases](https://github.com/The-Stonemaster/Pixelboard/releases/latest) liegen `Pixelboard.apk` für Android
+und `Pixelboard-Setup.exe` für Windows. `Pixelboard.exe` ist dasselbe Programm ohne Installation und die Datei, die sich
+installierte Versionen als Update holen. Die Namen deshalb nicht ändern.
+Ab Version 0.7 sucht jede App beim Start dort nach einer neueren Version und bietet sie an.
 
 ## Neue Version veröffentlichen
 

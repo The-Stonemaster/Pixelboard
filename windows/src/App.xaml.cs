@@ -18,6 +18,8 @@ public partial class App : Application
             args.Handled = true;
         };
         window.Show();
-        _ = window.OfferUpdate(new Updater(), Assembly.GetExecutingAssembly().Location);
+        var program = Assembly.GetExecutingAssembly();
+        Installation.ShowVersion(program.Location, program.GetName().Version.ToString(2));
+        _ = window.OfferUpdate(new Updater(), program.Location);
     }
 }
