@@ -23,6 +23,9 @@ public sealed class Panel
     public event Action? StateChanged;
     public event Action<Notice>? Noticed;
 
+    /// <summary>The panel shows something new: the frames and the time for each.</summary>
+    public event Action<IReadOnlyList<int[]>, int>? Displayed;
+
     private readonly SynchronizationContext ui = SynchronizationContext.Current
         ?? throw new InvalidOperationException("needs the user interface thread");
     private readonly BlockingCollection<Action> work = [];
@@ -33,6 +36,7 @@ public sealed class Panel
     private volatile int session;
     private volatile ILink? link;
     private PanelClient? client; // worker thread only
+    private int[] screen = new int[Protocol.Pixels]; // worker thread only
 
     public Panel() => new Thread(() =>
     {
@@ -61,6 +65,7 @@ public sealed class Panel
                     var info = panel.ReadDeviceInfo();
                     Log($"Geräteinfo: {info?.ToString() ?? "keine Antwort"}");
                     client = panel;
+                    screen = new int[Protocol.Pixels];
                     ui.Post(_ =>
                     {
                         if (id != session) return;
@@ -104,6 +109,7 @@ public sealed class Panel
         Run(c =>
         {
             var result = c.Show(copy, live);
+            Display([copy], 0);
             if (!silent) Notify(result == PanelClient.SendResult.Uploaded ? Notice.Sent : Notice.SentPixels);
         });
     }
@@ -114,6 +120,7 @@ public sealed class Panel
         Run(c =>
         {
             c.Play(GifEncoder.Encode(frames, frameMs));
+            Display(frames, frameMs);
             Notify(Notice.Sent);
         });
     }
@@ -135,7 +142,11 @@ public sealed class Panel
                 batch = pendingPixels.ToList();
                 pendingPixels.Clear();
             }
-            if (batch.Count > 0) c.SetPixels(batch);
+            if (batch.Count == 0) return;
+            c.SetPixels(batch);
+            var changed = (int[])screen.Clone();
+            foreach (var pixel in batch) changed[pixel.Key] = pixel.Value;
+            Display([changed], 0);
         });
     }
 
@@ -180,6 +191,16 @@ public sealed class Panel
         if (id != session) return;
         Disconnect();
         Noticed?.Invoke(Notice.Lost);
+    }
+
+    private void Display(IReadOnlyList<int[]> frames, int frameMs)
+    {
+        screen = frames[0];
+        var id = session;
+        ui.Post(_ =>
+        {
+            if (id == session) Displayed?.Invoke(frames, frameMs);
+        }, null);
     }
 
     private void Notify(Notice notice) => ui.Post(_ => Noticed?.Invoke(notice), null);

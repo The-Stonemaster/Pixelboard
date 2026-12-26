@@ -56,15 +56,23 @@
                     <TextBlock x:Name="StatusText" Style="{StaticResource Dim}" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
             </DockPanel>
-            <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition />
-                </Grid.ColumnDefinitions>
-                <Button Click="OnLoad">Bild laden</Button>
-                <ToggleButton x:Name="Live" Grid.Column="2" Click="OnLive">Live malen</ToggleButton>
-            </Grid>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Grid DockPanel.Dock="Right" Width="148" Height="148">
+                    <local:PixelGrid x:Name="Display" IsHitTestVisible="False" AutomationProperties.Name="Aktuelles Bild auf dem Panel" />
+                    <Border x:Name="DisplayNote" Background="#D914161B" CornerRadius="8" Padding="8,4" Margin="8"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock x:Name="DisplayText" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" />
+                    </Border>
+                </Grid>
+                <UniformGrid Columns="1" Margin="0,-7,12,-7">
+                    <Button Padding="4,0" Click="OnLoad">Bild laden</Button>
+                    <ToggleButton x:Name="Live" Padding="4,0" Click="OnLive">Live malen</ToggleButton>
+                    <ToggleButton x:Name="ShowUsage" Padding="4,0" Click="OnShowUsage"
+                                  ToolTip="Zeigt die letzten 16 Stunden, ein Pixel je Stunde: rot über, grün unter dem gleichmäßigen Wochenverbrauch. Unterste Reihe: 5-Stunden-Limit"
+                                  AutomationProperties.Name="Claude-Nutzung anzeigen">Nutzung</ToggleButton>
+                </UniformGrid>
+            </DockPanel>
+            <TextBlock x:Name="UsageText" DockPanel.Dock="Top" Style="{StaticResource Dim}" FontSize="12" Margin="0,0,0,8" />
             <Button x:Name="SendButton" DockPanel.Dock="Top" Height="52" FontSize="16" FontWeight="SemiBold"
                     Click="OnSend">Ans Panel senden</Button>
 
@@ -83,8 +91,9 @@
                         ValueChanged="OnBrightness" AutomationProperties.Name="Helligkeit" />
             </DockPanel>
 
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Dim}" Margin="0,16,0,6">Animationen</TextBlock>
-            <UniformGrid x:Name="Animations" Columns="3" Margin="-4,0" VerticalAlignment="Top" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="-4,0,-12,0" Focusable="False">
+                <StackPanel x:Name="Animations" Margin="0,0,8,0" />
+            </ScrollViewer>
         </DockPanel>
     </Grid>
 </Window>

@@ -1,3 +1,6 @@
-# 0.7
+# 0.8
 
-- Pixelboard sucht beim Start nach neuen Versionen und bietet sie an.
+- Windows: Der Knopf „Nutzung“ zeigt deine Claude-Nutzung der letzten 16 Stunden auf dem Panel. Dafür muss Claude Code installiert und angemeldet sein.
+- Windows: 50 neue Motive, nach Gruppen sortiert.
+- Windows: Rechts siehst du, was zuletzt ans Panel ging.
+- Android: keine Änderungen.

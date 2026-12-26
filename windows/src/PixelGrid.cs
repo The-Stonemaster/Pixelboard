@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Pixelboard;
@@ -11,6 +12,7 @@ namespace Pixelboard;
 public sealed class PixelGrid : FrameworkElement
 {
     private const double Border = 0.015;
+    private const int Dark = 0x1D2027;
     private static readonly Dictionary<int, Brush> Brushes = [];
 
     public int[] Pixels { get; set; } = new int[Protocol.Pixels];
@@ -22,20 +24,30 @@ public sealed class PixelGrid : FrameworkElement
     public event Action<int, int>? StrokeMoved;
 
     private int last;
+    private DispatcherTimer? timer;
 
-    /// <summary>Repeats the frames as long as the element is visible.</summary>
+    public PixelGrid()
+    {
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
+        IsVisibleChanged += (_, _) => { if (timer != null) timer.IsEnabled = IsVisible; };
+    }
+
+    /// <summary>Repeats the frames as long as the element is visible. Replaces what was shown before.</summary>
     public void Play(IReadOnlyList<int[]> frames, int frameMs)
     {
+        timer?.Stop();
+        timer = null;
         var next = 0;
         Pixels = frames[0];
-        var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(frameMs) };
+        InvalidateVisual();
+        if (frames.Count == 1) return;
+        timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(frameMs) };
         timer.Tick += (_, _) =>
         {
             next = (next + 1) % frames.Count;
             Pixels = frames[next];
             InvalidateVisual();
         };
-        IsVisibleChanged += (_, _) => timer.IsEnabled = IsVisible;
         timer.IsEnabled = IsVisible;
     }
 
@@ -55,6 +67,11 @@ public sealed class PixelGrid : FrameworkElement
     {
         var width = ActualWidth;
         dc.DrawRoundedRectangle(System.Windows.Media.Brushes.Black, null, new Rect(0, 0, width, width), width * 0.02, width * 0.02);
+        if (StrokeStarted == null)
+        {
+            RenderSmall(dc);
+            return;
+        }
         var cell = Cell;
         var gap = cell * 0.07;
         for (var i = 0; i < Pixels.Length; i++)
@@ -62,7 +79,24 @@ public sealed class PixelGrid : FrameworkElement
             var spot = new Rect(Border * width + i % Protocol.Size * cell + gap, Border * width + i / Protocol.Size * cell + gap,
                 cell - 2 * gap, cell - 2 * gap);
             // dark LEDs stay visible as a faint grid
-            dc.DrawRoundedRectangle(BrushFor(Pixels[i] == 0 ? 0x1D2027 : Pixels[i]), null, spot, gap * 2, gap * 2);
+            dc.DrawRoundedRectangle(BrushFor(Pixels[i] == 0 ? Dark : Pixels[i]), null, spot, gap * 2, gap * 2);
+        }
+    }
+
+    /// <summary>One image instead of 256 shapes, so that many animations can run at the same time.</summary>
+    private void RenderSmall(DrawingContext dc)
+    {
+        var colors = Array.ConvertAll(Pixels, c => c == 0 ? Dark : c);
+        var image = BitmapSource.Create(Protocol.Size, Protocol.Size, 96, 96, PixelFormats.Bgr32, null, colors, Protocol.Size * 4);
+        var start = Border * ActualWidth;
+        var side = Cell * Protocol.Size;
+        dc.DrawImage(image, new Rect(start, start, side, side));
+        var line = Cell * 0.14;
+        for (var i = 1; i < Protocol.Size; i++)
+        {
+            var place = start + i * Cell - line / 2;
+            dc.DrawRectangle(System.Windows.Media.Brushes.Black, null, new Rect(place, start, line, side));
+            dc.DrawRectangle(System.Windows.Media.Brushes.Black, null, new Rect(start, place, side, line));
         }
     }
 
