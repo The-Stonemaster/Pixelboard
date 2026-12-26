@@ -1,0 +1,13 @@
+<Window x:Class="Pixelboard.CropDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource Dialog}" WindowStartupLocation="CenterOwner" Title="Bild laden">
+    <StackPanel Margin="20">
+        <TextBlock Margin="0,0,0,18">Das Bild ist nicht quadratisch. Wie soll es aufs Panel?</TextBlock>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button IsCancel="True" Margin="0,0,8,0">Abbrechen</Button>
+            <Button Margin="0,0,8,0" Click="OnFit">Ganz zeigen</Button>
+            <Button IsDefault="True" Tag="primary" Click="OnCrop">Mitte ausschneiden</Button>
+        </StackPanel>
+    </StackPanel>
+</Window>

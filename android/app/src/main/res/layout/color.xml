@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <View android:id="@+id/preview" android:layout_width="match_parent" android:layout_height="56dp"
+        android:layout_marginBottom="16dp" />
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:labelFor="@+id/hue" android:text="@string/hue" />
+    <SeekBar android:id="@+id/hue" android:layout_width="match_parent" android:layout_height="40dp"
+        android:max="359" />
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:labelFor="@+id/saturation" android:text="@string/saturation" />
+    <SeekBar android:id="@+id/saturation" android:layout_width="match_parent" android:layout_height="40dp"
+        android:max="100" />
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:labelFor="@+id/value" android:text="@string/value" />
+    <SeekBar android:id="@+id/value" android:layout_width="match_parent" android:layout_height="40dp"
+        android:max="100" />
+</LinearLayout>

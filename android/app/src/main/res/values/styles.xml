@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#14161B</color>
+    <color name="surface">#23262E</color>
+    <color name="text">#F1F2F5</color>
+    <color name="text_dim">#A7ADBA</color>
+    <color name="accent">#FFC247</color>
+    <color name="on_accent">#241A00</color>
+
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorPrimary">@color/background</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:textColorPrimary">@color/text</item>
+    </style>
+
+    <style name="FlatButton" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/button</item>
+        <item name="android:textColor">@drawable/button_text</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+</resources>

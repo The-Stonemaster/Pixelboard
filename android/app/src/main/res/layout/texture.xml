@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/button"
+    android:orientation="vertical"
+    android:padding="5dp">
+
+    <app.pixelboard.PixelGridView android:id="@+id/preview"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:importantForAccessibility="no" />
+
+    <TextView android:id="@+id/title"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:ellipsize="end" android:gravity="center" android:lines="2"
+        android:textColor="@drawable/button_text" android:textSize="12sp" />
+</LinearLayout>
