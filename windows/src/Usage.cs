@@ -19,7 +19,8 @@ public sealed class Usage
     /// <summary>Two rows for too much, twelve for the reserve, which is the interesting part.</summary>
     private const int ZeroRow = 2;
     private const int BarRow = 15;
-    private const double WeekSeconds = 7 * 24 * 3600;
+    private const double HourSeconds = 3600;
+    private const double WeekSeconds = 7 * 24 * HourSeconds;
     /// <summary>Percentage points per pixel, so the graph shows a reserve of up to 36 points.</summary>
     private const double PointsPerPixel = 3;
 
@@ -107,8 +108,9 @@ public sealed class Usage
     private static string Line(string name, double value) => FormattableString.Invariant($"{name}={value}");
 
     /// <summary>
-    /// The week from left to right as 256 pixels. A column shows how far the weekly usage was from an even
-    /// spread at that time: red upwards for too much, green downwards for too little. The bottom row is the 5-hour limit.
+    /// The last 16 hours as 256 pixels, the current one on the right. A column shows how far the weekly usage was from an
+    /// even spread at the end of that hour: red upwards for too much, green downwards for too little. The bottom row is the
+    /// 5-hour limit.
     /// </summary>
     public int[] Draw(DateTimeOffset at)
     {
@@ -135,12 +137,14 @@ public sealed class Usage
         return pixels;
     }
 
-    /// <summary>Usage minus elapsed time in percentage points at the end of a column, or null for the future and unknown times.</summary>
+    /// <summary>Usage minus elapsed time in percentage points at the end of an hour, or null for unknown times and an earlier week.</summary>
     private double? Deviation(int column, double now)
     {
         var start = weekReset - WeekSeconds;
-        if (now >= weekReset || now <= start + column * WeekSeconds / Size) return null;
-        var time = Math.Min(now, start + (column + 1) * WeekSeconds / Size);
+        // full hours, so that the graph moves once an hour and not with every report
+        var end = (Math.Floor(now / HourSeconds) - (Size - 1 - column) + 1) * HourSeconds;
+        var time = Math.Min(now, end);
+        if (now >= weekReset || time <= start) return null;
         var known = week.Where(w => w.Time <= time).ToList();
         if (known.Count == 0) return null;
         return known[known.Count - 1].Percent - (time - start) / WeekSeconds * 100;

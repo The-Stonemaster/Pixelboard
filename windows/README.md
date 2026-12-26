@@ -20,8 +20,8 @@ und Bluetooth LE. Zeichnung, eigene Farbe und zuletzt benutztes Panel liegen in 
 
 ## Claude-Nutzung
 
-Knopf „Nutzung“. Abruf beim Start und dann alle 5 Minuten, ohne Tokens zu verbrauchen. Von links nach rechts läuft die Woche.
-Graue Linie: gleichmäßiger Verbrauch. Rot nach oben: zu viel, grün nach unten: Reserve, ein Pixel sind 3 Prozentpunkte.
+Knopf „Nutzung“. Abruf beim Start und dann alle 5 Minuten, ohne Tokens zu verbrauchen. Eine Spalte
+ist eine Stunde, ganz rechts die laufende. Graue Linie: gleichmäßiger Verbrauch über die Woche. Rot nach oben: zu viel, grün nach unten: Reserve, ein Pixel sind 3 Prozentpunkte.
 Unterste Reihe in Orange: das 5-Stunden-Limit.
 
 ## Bauen

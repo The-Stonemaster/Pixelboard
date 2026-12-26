@@ -68,7 +68,7 @@
                     <Button Padding="4,0" Click="OnLoad">Bild laden</Button>
                     <ToggleButton x:Name="Live" Padding="4,0" Click="OnLive">Live malen</ToggleButton>
                     <ToggleButton x:Name="ShowUsage" Padding="4,0" Click="OnShowUsage"
-                                  ToolTip="Zeigt deine Claude-Woche als Kurve: rot über, grün unter dem gleichmäßigen Verbrauch. Unterste Reihe: 5 Stunden"
+                                  ToolTip="Zeigt die letzten 16 Stunden, ein Pixel je Stunde: rot über, grün unter dem gleichmäßigen Wochenverbrauch. Unterste Reihe: 5-Stunden-Limit"
                                   AutomationProperties.Name="Claude-Nutzung anzeigen">Nutzung</ToggleButton>
                 </UniformGrid>
             </DockPanel>

@@ -3,7 +3,7 @@ using Xunit;
 
 public class UsageTests : IDisposable
 {
-    private const long Start = 1_800_000_000, Week = 7 * 24 * 3600;
+    private const long Start = 1_800_000_000 / 3600 * 3600, Week = 7 * 24 * 3600;
     private readonly string path = Path.GetTempFileName();
     public void Dispose() => File.Delete(path);
 
@@ -24,39 +24,52 @@ public class UsageTests : IDisposable
 
     [Fact] public void MissingFile() => Assert.Null(Usage.Read(path + "x"));
 
+    private const double Hour = 1.0 / (7 * 24);
+
     [Fact] public void EvenUsageIsTheZeroLine()
     {
-        var p = Draw(0.5, At(0, 0), At(0.5, 50));
+        var p = Draw(0.5, At(0, 50));
         Assert.All(p[32..48], c => Assert.Equal(0x404040, c));
-        Assert.Equal(0, Height(p, 7));
+        Assert.Equal(0, Height(p, 15));
     }
 
     [Fact] public void TooMuchIsRedAbove()
     {
-        var p = Draw(0.25, At(0, 0), At(0.01, 28.1));
-        Assert.Equal("++++............", Shape(p));
-        Assert.Equal(1, Height(p, 3)); // 28.1 - 25 = 3.1 points
-        Assert.Equal(0xFF3030, p[1 * 16 + 3]);
+        var p = Draw(0.25, At(0, 0), At(0.25 - 2.5 * Hour, 28.1));
+        Assert.Equal("------------++++", Shape(p));
+        Assert.Equal(1, Height(p, 15)); // 28.1 - 25 = 3.1 points
+        Assert.Equal(0xFF3030, p[1 * 16 + 15]);
     }
 
     [Fact] public void TooLittleIsGreenBelow()
     {
         var p = Draw(0.5, At(0, 0), At(0.4, 25));
-        Assert.Equal("--------........", Shape(p));
-        Assert.Equal(8, Height(p, 7)); // 25 - 50 = -25 points
-        Assert.Equal(0x32FF64, p[10 * 16 + 7]);
+        Assert.Equal("----------------", Shape(p));
+        Assert.Equal(8, Height(p, 15)); // 25 - 50 = -25 points
+        Assert.Equal(0x32FF64, p[10 * 16 + 15]);
+        Assert.Equal(6, Height(p, 0)); // 14 hours earlier: 25 - 41.7 = -16.7 points
+    }
+
+    [Fact] public void MovesOncePerFullHour()
+    {
+        string[] lines = [At(0, 0), At(0.5 - 2 * Hour, 60)];
+        Assert.Equal(Shape(Draw(0.5 + 0.1 * Hour, lines)), Shape(Draw(0.5 + 0.9 * Hour, lines)));
+        Assert.Equal(Shape(Draw(0.5 + 0.1 * Hour, lines))[1..], Shape(Draw(0.5 + 1.1 * Hour, lines))[..15]);
     }
 
     [Fact] public void ClippedWithoutTouchingTheBar()
     {
-        Assert.Equal(2, Height(Draw(0.1, At(0, 100)), 0));
+        Assert.Equal(2, Height(Draw(0.1, At(0, 100)), 15));
         var p = Draw(0.99, At(0, 0));
         Assert.Equal(12, Height(p, 15));
         Assert.All(p[240..], c => Assert.Equal(0, c));
     }
 
-    [Fact] public void UnknownPastAndFutureStayEmpty() =>
-        Assert.Equal("....----........", Shape(Draw(0.5, At(0.26, 1))));
+    [Fact] public void UnknownPastStaysEmpty() =>
+        Assert.Equal("............----", Shape(Draw(0.5, At(0.5 - 2.5 * Hour, 1))));
+
+    [Fact] public void HoursBeforeTheWeekStayEmpty() =>
+        Assert.Equal("...........+++++", Shape(Draw(4.5 * Hour, At(0, 20))));
 
     [Fact] public void NothingAfterTheWeekReset() => Assert.Equal(new string('.', 16), Shape(Draw(1.01, At(0, 0))));
 
