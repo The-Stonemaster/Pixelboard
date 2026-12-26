@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -329,6 +331,36 @@ public partial class MainWindow : Window
     {
         panel.Log($"Unerwarteter Fehler: {e}");
         ShowToast("Da ging etwas schief. Details stehen im Protokoll.");
+    }
+
+    // Updates
+
+    public async Task OfferUpdate(Updater updater, string program)
+    {
+        _ = Updater.CleanUp(program);
+        Updater.Release? release;
+        var installed = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        try
+        {
+            release = await updater.Find(installed);
+        }
+        catch (Exception e) // no connection is common and no reason to bother anyone
+        {
+            panel.Log($"Suche nach Updates: {e.Message}");
+            return;
+        }
+        if (release == null || !IsLoaded) return;
+        panel.Log($"Version {release.Version} gefunden, installiert ist {installed}");
+        if (new UpdateDialog(updater, release, program, panel.Log) { Owner = this }.ShowDialog() != true) return;
+        Close(); // saves the drawing and frees the panel before the new version starts
+        try
+        {
+            Process.Start(new ProcessStartInfo(program) { UseShellExecute = false });
+        }
+        catch (Win32Exception)
+        {
+            MessageBox.Show("Das Update ist installiert. Starte Pixelboard jetzt noch einmal.", "Pixelboard");
+        }
     }
 
     private void OnLog(object sender, RoutedEventArgs e) => new LogDialog(panel.LogText()) { Owner = this }.ShowDialog();

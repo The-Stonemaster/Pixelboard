@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private var scanner: Scanner? = null
     private var picker: AnimationPicker? = null
     private var storing: AlertDialog? = null
+    private val updates by lazy { UpdatePrompt(this, (application as PixelboardApp).updater, panel::log) }
     private val textures by lazy { TextureStore(File(filesDir, "textures")) }
 
     private val grid by lazy { findViewById<PixelGridView>(R.id.grid) }
@@ -92,6 +93,7 @@ class MainActivity : Activity() {
         panel.onState = ::showState
         panel.onEvent = ::showEvent
         showState(panel.state)
+        if (state == null) updates.check()
     }
 
     override fun onPause() {
@@ -103,6 +105,7 @@ class MainActivity : Activity() {
         super.onDestroy()
         scanner?.dismiss()
         storing?.dismiss()
+        updates.dismiss()
         panel.onState = null
         panel.onEvent = null
         if (isFinishing) panel.disconnect()

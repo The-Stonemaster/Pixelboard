@@ -2,6 +2,7 @@ package app.pixelboard
 
 import android.app.Application
 
-class PixelboardApp : Application() {
+open class PixelboardApp : Application() {
     val panel by lazy { Panel(this) }
+    open val updater = Updater()
 }

@@ -9,6 +9,8 @@ Android-App (ab Android 9) für 16x16-Pixelpanels, die sonst mit der iDotMatrix-
 - `MotifBrowser.kt`, `AnimationPicker.kt`, `MotifList.kt`: Auswahl nach Kategorien, Favoriten
 - `StoragePicker.kt`: Auswahl der bis zu 12 Designs, die das Panel selbst behält und ohne App im Wechsel zeigt. Auslesen lässt sich der Speicher nicht, die App merkt sich nur ihre eigene Auswahl
 - `Textures.kt`, `TexturePicker.kt`: Import von Blocktexturen aus eigenen Dateien. Die App enthält selbst keine Spieltexturen
+- `Updater.kt`, `UpdatePrompt.kt`, `UpdateProvider.kt`: sucht beim Start nach einem neueren Release auf GitHub, lädt die APK
+  und übergibt sie dem Installationsprogramm von Android
 - `Drawing.kt`: Zeichnung, Rückgängig, Bildskalierung
 
 ## Bauen
@@ -18,9 +20,10 @@ Android SDK 35 und JDK 17 oder neuer. `local.properties` mit `sdk.dir=…` anleg
     gradle testDebugUnitTest lintDebug
     gradle assembleRelease
 
-Signiert wird mit `pixelboard.jks` und `keystore.properties` im Projektordner. Beide nie veröffentlichen.
+Signiert wird mit `pixelboard.jks` und `keystore.properties`. Beide liegen außerhalb des Repositorys und dürfen nie hinein.
+Der Ort kommt mit `-Ppixelboard.signing=/pfad/keystore.properties`, sonst bleibt die Release-APK unsigniert.
 Ohne denselben Schlüssel lässt sich eine neue Version nicht über die alte installieren. Vor jeder
-Veröffentlichung `versionCode` erhöhen.
+Veröffentlichung `versionCode` erhöhen. Der ganze Ablauf steht in der [README des Repositorys](../README.md).
 
 ## Protokoll
 

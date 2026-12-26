@@ -5,10 +5,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Signing data lives outside of version control, see README.md.
+// Signing data lives outside of the repository, see README.md.
+val signingFile = file(providers.gradleProperty("pixelboard.signing").getOrElse("../keystore.properties"))
 val signing = Properties().apply {
-    val file = rootProject.file("keystore.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
+    if (signingFile.exists()) signingFile.inputStream().use { load(it) }
 }
 
 android {
@@ -19,12 +19,12 @@ android {
         applicationId = "app.pixelboard"
         minSdk = 28
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.6"
+        versionCode = 7
+        versionName = "0.7"
     }
     signingConfigs {
         if (!signing.isEmpty) create("release") {
-            storeFile = rootProject.file(signing.getProperty("storeFile"))
+            storeFile = signingFile.resolveSibling(signing.getProperty("storeFile"))
             storePassword = signing.getProperty("storePassword")
             keyAlias = signing.getProperty("keyAlias")
             keyPassword = signing.getProperty("keyPassword")

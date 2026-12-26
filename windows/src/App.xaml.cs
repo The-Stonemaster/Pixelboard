@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 
 namespace Pixelboard;
@@ -17,5 +18,6 @@ public partial class App : Application
             args.Handled = true;
         };
         window.Show();
+        _ = window.OfferUpdate(new Updater(), Assembly.GetExecutingAssembly().Location);
     }
 }

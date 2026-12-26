@@ -174,4 +174,11 @@
     <string name="connect_failed">Verbindung fehlgeschlagen. Schließ die iDotMatrix-App und versuch es noch einmal.</string>
     <string name="connection_lost">Verbindung verloren</string>
     <string name="send_failed">Senden fehlgeschlagen. Details stehen im Protokoll.</string>
+
+    <string name="update_title">Version %1$s ist da</string>
+    <string name="update_now">Aktualisieren</string>
+    <string name="update_later">Später</string>
+    <string name="update_progress">Lade Update … %1$d %%</string>
+    <string name="update_failed">Das Update konnte nicht geladen werden. Details stehen im Protokoll.</string>
+    <string name="update_retry">Noch einmal</string>
 </resources>
