@@ -3,8 +3,10 @@
 Windows-10-Programm für 16x16-Pixelpanels, die sonst mit der iDotMatrix-App laufen. Byteformat und
 Ablauf sind von der Android-App übernommen (`../android`). Zusätzlich zeigt es die Claude-Nutzung auf dem Panel. Die Firmware bleibt original.
 
-Eine einzelne Datei ohne Installation. Sie braucht das .NET Framework 4.7.2, das seit Windows 10 Version 1803 dabei ist,
-und Bluetooth LE. Zeichnung, eigene Farbe und zuletzt benutztes Panel liegen in `%APPDATA%\Pixelboard\settings.txt`.
+`Pixelboard-Setup.exe` installiert für das eigene Windows-Konto nach `%LOCALAPPDATA%\Programs\Pixelboard`, ohne
+Administratorrechte. So kann das Programm sich dort selbst aktualisieren. `Pixelboard.exe` läuft auch ohne Installation.
+
+Das Programm braucht das .NET Framework 4.7.2, das seit Windows 10 Version 1803 dabei ist, und Bluetooth LE. Zeichnung, eigene Farbe und zuletzt benutztes Panel liegen in `%APPDATA%\Pixelboard\settings.txt`.
 
 - `src/Protocol.cs`: Byteformate
 - `src/PanelClient.cs`: Ablauf (Zeichenmodus, Upload mit Bestätigung, Ersatzweg Pixel für Pixel)
@@ -16,6 +18,9 @@ und Bluetooth LE. Zeichnung, eigene Farbe und zuletzt benutztes Panel liegen in 
   sonst geht der gesammelte Verlauf verloren
 - `src/Updater.cs`, `src/UpdateDialog.xaml(.cs)`: sucht beim Start nach einem neueren Release auf GitHub, tauscht die eigene
   Programmdatei aus und startet neu
+- `installer.nsi`: Setup mit Startmenü-Eintrag, Desktop-Verknüpfung und Deinstallation (NSIS). `%APPDATA%\Pixelboard` bleibt
+  beim Entfernen erhalten
+- `src/Installation.cs`: hält nach Updates die Version in der Windows-Liste der installierten Apps aktuell
 - `src/MainWindow.xaml(.cs)`, `src/Theme.xaml`: Oberfläche (WPF)
 
 ## Claude-Nutzung
@@ -30,8 +35,10 @@ Unterste Reihe in Orange: das 5-Stunden-Limit.
 
     dotnet test tests
     dotnet build src -c Release
+    makensis -DVERSION=0.9 installer.nsi
 
 Das Programm liegt danach in `src/bin/Release/net472/Pixelboard.exe`. Die `.config` daneben wird nicht gebraucht.
+Das Setup braucht NSIS 3 und landet in `src/bin/Release/Pixelboard-Setup.exe`.
 Neue Versionen: siehe [README des Repositorys](../README.md).
 
 Die Tests decken Protokoll, Ablauf, Zeichnung, Claude-Nutzung und Updates ab. Suche und Verbindung über Windows lassen sich nur am echten

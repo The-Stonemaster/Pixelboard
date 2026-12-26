@@ -1,6 +1,4 @@
-# 0.8
+# 0.9
 
-- Windows: Der Knopf „Nutzung“ zeigt deine Claude-Nutzung der letzten 16 Stunden auf dem Panel. Dafür muss Claude Code installiert und angemeldet sein.
-- Windows: 50 neue Motive, nach Gruppen sortiert.
-- Windows: Rechts siehst du, was zuletzt ans Panel ging.
+- Windows: Es gibt jetzt ein Setup (Pixelboard-Setup.exe) mit Startmenü-Eintrag, Desktop-Verknüpfung und Deinstallation. Updates kommen weiter beim Start.
 - Android: keine Änderungen.
