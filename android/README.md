@@ -17,8 +17,8 @@ Android-App (ab Android 9) für 16x16-Pixelpanels, die sonst mit der iDotMatrix-
 
 Android SDK 35 und JDK 17 oder neuer. `local.properties` mit `sdk.dir=…` anlegen, dann:
 
-    gradle testDebugUnitTest lintDebug
-    gradle assembleRelease
+    ./gradlew testDebugUnitTest lintDebug
+    ./gradlew assembleRelease
 
 Signiert wird mit `pixelboard.jks` und `keystore.properties`. Beide liegen außerhalb des Repositorys und dürfen nie hinein.
 Der Ort kommt mit `-Ppixelboard.signing=/pfad/keystore.properties`, sonst bleibt die Release-APK unsigniert.
