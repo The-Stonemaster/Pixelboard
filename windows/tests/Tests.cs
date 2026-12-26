@@ -132,11 +132,15 @@ public class PanelTests
         panel.Connect("IDM-TEST", _ => fake);
         Assert.Equal(Panel.Status.Connecting, panel.State);
         loop.Until(() => panel.State == Panel.Status.Connected);
+        List<(IReadOnlyList<int[]> Frames, int Ms)> displayed = [];
+        panel.Displayed += (frames, ms) => displayed.Add((frames, ms));
         panel.Show(Enumerable.Repeat(0x123456, 256).ToArray(), live: true, silent: true);
         for (var i = 0; i < 100; i++) panel.SetPixels([i], 0xFF0000 + i);
         panel.Play([new int[256], Enumerable.Repeat(1, 256).ToArray()], 100);
         loop.Until(() => notices.Count > 0);
         Assert.Equal([Panel.Notice.Sent], notices);
+        Assert.All(displayed[0].Frames.Single(), c => Assert.Equal(0x123456, c));
+        Assert.Equal((2, 100), (displayed[^1].Frames.Count, displayed[^1].Ms));
         Assert.StartsWith("GIF89a", System.Text.Encoding.ASCII.GetString(fake.Gif));
         Assert.Contains("nicht erreichbar", panel.LogText());
     }

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -43,9 +44,15 @@ public partial class MainWindow : Window
     private readonly Button customSwatch;
     private readonly DispatcherTimer toastTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly DispatcherTimer brightnessTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private readonly DispatcherTimer usageTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer fetchTimer = new() { Interval = TimeSpan.FromMinutes(5) };
+    private DateTime? usageTime;
+    private bool fetching;
+    private int[]? shownUsage;
     private int color = PaletteColors[0];
     private int customColor = 0x7FD1FF;
     private bool screenOn = true;
+    private bool displayed;
 
     public MainWindow(Panel panel, Settings settings, PanelPicker pickPanel)
     {
@@ -65,12 +72,22 @@ public partial class MainWindow : Window
         customSwatch = AddSwatch("Eigene Farbe", EditCustomColor);
         customSwatch.Content = "+";
         ShowColors();
-        foreach (var animation in Animation.All) AddAnimation(animation);
+        foreach (var (title, animations) in Animation.Groups) AddAnimations(title, animations);
 
         toastTimer.Tick += (_, _) => { toastTimer.Stop(); Toast.Visibility = Visibility.Collapsed; };
         brightnessTimer.Tick += (_, _) => { brightnessTimer.Stop(); panel.SetBrightness((int)Brightness.Value); };
+        fetchTimer.Tick += (_, _) => FetchUsage();
+        fetchTimer.Start();
+        Loaded += (_, _) => FetchUsage();
+        usageTimer.Tick += (_, _) => SendUsage();
         panel.StateChanged += ShowState;
         panel.Noticed += ShowNotice;
+        panel.Displayed += (frames, frameMs) =>
+        {
+            displayed = true;
+            Display.Play(frames, frameMs);
+            ShowScreen();
+        };
         ShowState();
     }
 
@@ -233,10 +250,87 @@ public partial class MainWindow : Window
         panel.Connect(choice.Name, choice.CreateLink);
     }
 
-    private void OnSend(object sender, RoutedEventArgs e) => panel.Show(drawing.Pixels, IsLive);
+    private void OnSend(object sender, RoutedEventArgs e)
+    {
+        StopUsage();
+        panel.Show(drawing.Pixels, IsLive);
+    }
 
     // without live the panel leaves its drawing mode, sending the picture again keeps it visible
-    private void OnLive(object sender, RoutedEventArgs e) => panel.Show(drawing.Pixels, IsLive, silent: true);
+    private void OnLive(object sender, RoutedEventArgs e)
+    {
+        StopUsage();
+        panel.Show(drawing.Pixels, IsLive, silent: true);
+    }
+
+    private void OnShowUsage(object sender, RoutedEventArgs e)
+    {
+        if (ShowUsage.IsChecked != true)
+        {
+            StopUsage();
+            panel.Show(drawing.Pixels, live: false, silent: true);
+            return;
+        }
+        if (Usage.Read(Usage.DefaultPath) is null)
+        {
+            ShowUsage.IsChecked = false;
+            ShowToast("Noch keine Werte da. Starte einmal „claude“ im Terminal und melde dich dort an.");
+            FetchUsage();
+            return;
+        }
+        if (usageTime is not { } time || DateTime.Now - time > TimeSpan.FromMinutes(1)) FetchUsage();
+        Live.IsChecked = false; // strokes would paint over the graph
+        shownUsage = null;
+        SendUsage();
+        usageTimer.Start();
+    }
+
+    /// <summary>Sends only when the picture changed, the panel flickers otherwise.</summary>
+    private void SendUsage()
+    {
+        // the file is briefly unreadable while the status line replaces it, the next tick gets it
+        if (Usage.Read(Usage.DefaultPath) is not { } usage) return;
+        var pixels = usage.Draw(DateTimeOffset.UtcNow);
+        if (shownUsage is not null && pixels.SequenceEqual(shownUsage)) return;
+        shownUsage = pixels;
+        panel.Show(pixels, live: false, silent: true);
+    }
+
+    private async void FetchUsage()
+    {
+        if (fetching) return;
+        fetching = true;
+        var failed = false;
+        ShowUsageText("wird abgerufen …");
+        try
+        {
+            await Task.Run(() => Usage.Store(Usage.DefaultPath, UsageReport.Fetch(), DateTimeOffset.UtcNow));
+            usageTime = DateTime.Now;
+        }
+        catch (Exception e) // starting a program and writing a file fail in several ways
+        {
+            failed = true;
+            panel.Log($"Claude-Nutzung: {e.Message}");
+        }
+        fetching = false;
+        var state = usageTime is { } time ? $"Stand {time:HH:mm}" : "Stand unbekannt";
+        ShowUsageText(failed ? $"{state}, Abruf fehlgeschlagen (siehe Protokoll)" : state);
+        if (usageTimer.IsEnabled) SendUsage();
+    }
+
+    private void ShowUsageText(string state)
+    {
+        var now = DateTimeOffset.UtcNow;
+        UsageText.Text = Usage.Read(Usage.DefaultPath) is { } usage
+            ? $"Claude: 5 h {usage.Session(now):0} % · Woche {usage.Week(now):0} % · {state}"
+            : $"Claude-Nutzung: {state}";
+    }
+
+    private void StopUsage()
+    {
+        usageTimer.Stop();
+        ShowUsage.IsChecked = false;
+    }
 
     private void OnScreen(object sender, RoutedEventArgs e)
     {
@@ -245,7 +339,16 @@ public partial class MainWindow : Window
         panel.SetScreen(screenOn);
     }
 
-    private void ShowScreen() => ScreenButton.Content = screenOn ? "Panel aus" : "Panel an";
+    private void ShowScreen()
+    {
+        ScreenButton.Content = screenOn ? "Panel aus" : "Panel an";
+        // the panel cannot be asked for its picture, so only what this program sent is known
+        DisplayText.Text = panel.State != Panel.Status.Connected ? "Nicht verbunden"
+            : !screenOn ? "Panel ist aus"
+            : displayed ? "" : "Noch nichts gesendet";
+        DisplayNote.Visibility = DisplayText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Display.Opacity = screenOn ? 1 : 0.2;
+    }
 
     /// <summary>Waits until the slider rests, the panel does not need every step.</summary>
     private void OnBrightness(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -254,7 +357,15 @@ public partial class MainWindow : Window
         if (panel?.State == Panel.Status.Connected) brightnessTimer.Start();
     }
 
-    private void AddAnimation(Animation animation)
+    private void AddAnimations(string title, Animation[] animations)
+    {
+        Animations.Children.Add(new TextBlock { Text = title, Style = (Style)FindResource("Dim"), Margin = new Thickness(4, 8, 0, 2) });
+        var tiles = new UniformGrid { Columns = 3 };
+        foreach (var animation in animations) tiles.Children.Add(CreateTile(animation));
+        Animations.Children.Add(tiles);
+    }
+
+    private Button CreateTile(Animation animation)
     {
         var frames = animation.Frames();
         var preview = new PixelGrid { Width = 84, Height = 84 };
@@ -264,6 +375,7 @@ public partial class MainWindow : Window
         content.Children.Add(new TextBlock
         {
             Text = animation.Title, FontSize = 11, Margin = new Thickness(0, 5, 0, 0), TextAlignment = TextAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
         });
         var tile = new Button
         {
@@ -278,10 +390,11 @@ public partial class MainWindow : Window
                 ShowToast("Verbinde zuerst das Panel.");
                 return;
             }
+            StopUsage();
             Live.IsChecked = false; // strokes would end the animation
             panel.Play(frames, animation.FrameMs);
         };
-        Animations.Children.Add(tile);
+        return tile;
     }
 
     private void ShowState()
@@ -300,11 +413,14 @@ public partial class MainWindow : Window
         };
         ConnectButton.Tag = panel.State == Panel.Status.Disconnected ? "primary" : null;
         SendButton.Tag = connected ? "primary" : null;
-        foreach (var control in new Control[] { SendButton, Live, ScreenButton, Brightness }) control.IsEnabled = connected;
+        foreach (var control in new Control[] { SendButton, Live, ShowUsage, ScreenButton, Brightness }) control.IsEnabled = connected;
         if (!connected)
         {
+            StopUsage();
             Live.IsChecked = false;
             screenOn = true;
+            displayed = false;
+            Display.Play([new int[Protocol.Pixels]], 0);
         }
         ShowScreen();
     }
