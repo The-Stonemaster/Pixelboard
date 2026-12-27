@@ -1,6 +1,5 @@
-# 0.8
+# 0.10
 
-- Windows: Der Knopf „Nutzung“ zeigt deine Claude-Nutzung der letzten 16 Stunden auf dem Panel. Dafür muss Claude Code installiert und angemeldet sein.
-- Windows: 50 neue Motive, nach Gruppen sortiert.
-- Windows: Rechts siehst du, was zuletzt ans Panel ging.
-- Android: keine Änderungen.
+- Updates kommen jetzt auch aus einem privaten GitHub-Repository. Dafür fragt Pixelboard bei Bedarf nach einem Update-Schlüssel.
+- Schlüssel eingeben oder erneuern: Protokoll öffnen, dann „Update-Schlüssel“. Ein kopierter Schlüssel steht schon im Feld.
+- Pixelboard erinnert dich 14 Tage, bevor der Schlüssel abläuft.

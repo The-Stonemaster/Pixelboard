@@ -11,6 +11,11 @@ public sealed class UpdaterTests : IDisposable
     private readonly Dictionary<string, byte[]> answers = [];
     private readonly string address;
     private readonly string folder = Directory.CreateTempSubdirectory().FullName;
+    private readonly string good = "github_pat_" + new string('a', 82);
+    private readonly string old = "github_pat_" + new string('b', 82);
+    private readonly string other = "github_pat_" + new string('c', 82);
+    private readonly List<string> storageKeys = [];
+    private bool closed;
     private string Exe => Path.Combine(folder, "Pixelboard.exe");
 
     public UpdaterTests()
@@ -38,24 +43,58 @@ public sealed class UpdaterTests : IDisposable
             try { context = await server.GetContextAsync(); }
             catch (Exception) { return; } // the test is over
             var path = context.Request.Url!.AbsolutePath;
-            // GitHub answers downloads with a redirect
-            if (path == "/download") context.Response.Redirect(address + "/storage");
+            var key = context.Request.Headers["Authorization"]?.Replace("Bearer ", "");
+            if (path == "/storage" && key != null) storageKeys.Add(key);
+            if (key == good) context.Response.AddHeader("GitHub-Authentication-Token-Expiration", "2099-01-31 12:00:00 UTC");
+            // GitHub refuses unknown keys even for public repositories and hides private ones
+            if (path != "/storage" && key == old) context.Response.StatusCode = 401;
+            else if (path != "/storage" && closed && key != good) context.Response.StatusCode = 404;
+            // it answers downloads with a redirect
+            else if (path is "/download" or "/api") context.Response.Redirect(address + "/storage");
             else if (answers.TryGetValue(path, out var body)) context.Response.OutputStream.Write(body);
             else context.Response.StatusCode = 404;
             context.Response.Close();
         }
     }
 
-    private async Task<Updater.Release?> Find(string installed, string? digest = null)
+    private async Task<Updater.Release?> Find(string installed, string? digest = null, Updater? updater = null)
     {
         digest ??= Convert.ToHexString(SHA256.HashData(program)).ToLowerInvariant();
         answers["/storage"] = program;
         answers["/latest"] = System.Text.Encoding.UTF8.GetBytes($$"""
             {"id":1,"tag_name":"v9.10","name":"x","body":"- Größer\r\n- Schneller","assets":[
             {"name":"Pixelboard.apk","size":5,"browser_download_url":"{{address}}/apk","digest":null},
-            {"name":"Pixelboard.exe","size":{{program.Length}},"browser_download_url":"{{address}}/download","digest":"sha256:{{digest}}"}]}
+            {"name":"Pixelboard.exe","url":"{{address}}/api","size":{{program.Length}},"browser_download_url":"{{address}}/download","digest":"sha256:{{digest}}"}]}
             """);
-        return await new Updater(address + "/latest").Find(installed);
+        return await (updater ?? new Updater(address + "/latest")).Find(installed);
+    }
+
+    private Updater With(string key) => new(address + "/latest") { Key = key };
+
+    [Fact] public async Task PrivateReleasesNeedAKey()
+    {
+        closed = true;
+        foreach (var (key, refusal) in new[]
+        {
+            ("", Refusal.NoKey), ("x\r\nX: y", Refusal.NoKey), (old, Refusal.UnknownKey), (other, Refusal.WrongRepository),
+        })
+            Assert.Equal(refusal, (await Assert.ThrowsAsync<NoAccessException>(() => Find("0.7.0", null, With(key)))).Refusal);
+        var updater = With(good);
+        var release = await Find("0.7.0", null, updater);
+        Assert.Equal(address + "/api", release!.Url);
+        Assert.Equal(new DateTime(2099, 1, 31), updater.Expires);
+        await updater.Download(release, Updater.NewFile(Exe), new Progress<int>(), default);
+        Assert.Equal(program, File.ReadAllBytes(Updater.NewFile(Exe)));
+        Assert.Empty(storageKeys);
+        Assert.Equal(new DateTime(2099, 1, 31), await With("").Test(good));
+        await Assert.ThrowsAsync<NoAccessException>(() => With("").Test(other));
+    }
+
+    [Fact] public async Task OutdatedKeyDoesNoHarmWhilePublic()
+    {
+        var updater = With(old);
+        Assert.Equal(address + "/download", (await Find("0.7.0", null, updater))!.Url);
+        Assert.Null(updater.Expires);
     }
 
     private Task Download(Updater.Release release) =>

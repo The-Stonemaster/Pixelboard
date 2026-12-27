@@ -4,26 +4,51 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.widget.Toast
 import java.io.IOException
 
 /** Offers a new version and hands it to the installer of Android, which asks once more before it replaces the app. */
 class UpdatePrompt(private val activity: Activity, private val updater: Updater, private val log: (String) -> Unit) {
     private var dialog: AlertDialog? = null
     @Volatile private var stopped = false
+    private val store = KeyStore(activity)
+    private val keys = KeyPrompt(activity, updater, store, log) {
+        Toast.makeText(activity, R.string.key_saved, Toast.LENGTH_SHORT).show()
+        check()
+    }
+
+    /** Whether the user is still entering a key, perhaps in the browser right now. */
+    val asksForKey get() = keys.isOpen
 
     fun check() = background {
         val installed = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
+        updater.key = store.key
         try {
-            val release = updater.find(installed) ?: return@background
-            log("Version ${release.version} gefunden, installiert ist $installed")
-            onScreen { offer(release) }
+            val release = updater.find(installed)
+            val expires = updater.expires
+            if (release != null) {
+                log("Version ${release.version} gefunden, installiert ist $installed")
+                onScreen { offer(release) }
+            } else if (expires != null && KeyPrompt.endsSoon(expires)) {
+                askForKey(activity.getString(R.string.key_ends, KeyPrompt.date(expires)))
+            }
+        } catch (e: Updater.NoAccess) {
+            log("Suche nach Updates: ${e.message}")
+            askForKey(KeyPrompt.title(activity, e.refusal))
         } catch (e: IOException) { // no connection is common and no reason to bother anyone
             log("Suche nach Updates: $e")
         }
     }
 
+    fun changeKey() = keys.show(activity.getString(R.string.key_button))
+
+    private fun askForKey(title: String) {
+        if (store.mayAsk()) onScreen { if (!keys.isOpen) keys.show(title) }
+    }
+
     fun dismiss() {
         stopped = true
+        keys.dismiss()
         dialog?.dismiss()
     }
 

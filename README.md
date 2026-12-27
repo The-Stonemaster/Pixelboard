@@ -5,8 +5,22 @@ Eigene Apps für 16x16-Pixelpanels, die sonst mit der iDotMatrix-App laufen. Die
 - [`android/`](android/README.md): App ab Android 9
 - [`windows/`](windows/README.md): Programm für Windows 10
 
-**Herunterladen:** Unter [Releases](https://github.com/The-Stonemaster/Pixelboard/releases/latest) liegen `Pixelboard.apk` und
-`Pixelboard.exe`. Ab Version 0.7 sucht jede App beim Start dort nach einer neueren Version und bietet sie an.
+**Herunterladen:** Unter [Releases](https://github.com/The-Stonemaster/Pixelboard/releases/latest) liegen `Pixelboard.apk` für Android
+und `Pixelboard-Setup.exe` für Windows. `Pixelboard.exe` ist dasselbe Programm ohne Installation und die Datei, die sich
+installierte Versionen als Update holen. Die Namen deshalb nicht ändern.
+Ab Version 0.7 sucht jede App beim Start dort nach einer neueren Version und bietet sie an.
+
+## Update-Schlüssel
+
+Solange das Repository privat ist, brauchen die Apps für Updates einen Lese-Schlüssel von GitHub. Sie fragen beim Start
+danach und erinnern 14 Tage vor dem Ablauf. Jederzeit ändern: Protokoll, dann „Update-Schlüssel“.
+
+1. „GitHub öffnen“. Name, Laufzeit (ein Jahr) und Leserecht sind ausgefüllt.
+2. Bei „Only select repositories“ `Pixelboard` wählen. Mit `stonehub` dazu gilt derselbe Schlüssel auch auf dem Steam Deck.
+3. „Generate token“, kopieren, zurück zur App, „Speichern“.
+
+Der Schlüssel bleibt auf dem Gerät und geht nur an `api.github.com`: unter Android im privaten Ordner der App und ohne Backup,
+unter Windows verschlüsselt für das eigene Konto. Ohne gültigen Schlüssel läuft alles weiter, nur Updates fehlen.
 
 ## Neue Version veröffentlichen
 

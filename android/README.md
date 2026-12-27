@@ -11,6 +11,7 @@ Android-App (ab Android 9) für 16x16-Pixelpanels, die sonst mit der iDotMatrix-
 - `Textures.kt`, `TexturePicker.kt`: Import von Blocktexturen aus eigenen Dateien. Die App enthält selbst keine Spieltexturen
 - `Updater.kt`, `UpdatePrompt.kt`, `UpdateProvider.kt`: sucht beim Start nach einem neueren Release auf GitHub, lädt die APK
   und übergibt sie dem Installationsprogramm von Android
+- `KeyPrompt.kt`, `KeyStore.kt`: Schlüssel für Updates aus einem privaten Repository eingeben, erneuern und aufbewahren
 - `Drawing.kt`: Zeichnung, Rückgängig, Bildskalierung
 
 ## Bauen

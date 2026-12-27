@@ -4,6 +4,7 @@
         Style="{StaticResource Dialog}" WindowStartupLocation="CenterOwner" SizeToContent="Manual" Width="680" Height="480" ResizeMode="CanResize" Title="Protokoll">
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Margin="0,0,8,0" Click="OnKey">Update-Schlüssel</Button>
             <Button x:Name="CopyButton" Tag="primary" Margin="0,0,8,0" Click="OnCopy">Kopieren</Button>
             <Button IsCancel="True">Schließen</Button>
         </StackPanel>
