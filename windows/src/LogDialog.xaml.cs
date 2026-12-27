@@ -15,6 +15,15 @@ public partial class LogDialog : Window
         Lines.ScrollToEnd();
     }
 
+    /// <summary>The user wants to enter a new key for updates.</summary>
+    public bool ChangeKey { get; private set; }
+
+    private void OnKey(object sender, RoutedEventArgs e)
+    {
+        ChangeKey = true;
+        Close();
+    }
+
     private void OnCopy(object sender, RoutedEventArgs e)
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);

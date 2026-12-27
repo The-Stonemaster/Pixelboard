@@ -53,6 +53,9 @@ public partial class MainWindow : Window
     private int customColor = 0x7FD1FF;
     private bool screenOn = true;
     private bool displayed;
+    private Updater? updater;
+    private string program = "";
+    private KeyStore Keys => new(settings);
 
     public MainWindow(Panel panel, Settings settings, PanelPicker pickPanel)
     {
@@ -454,18 +457,38 @@ public partial class MainWindow : Window
     public async Task OfferUpdate(Updater updater, string program)
     {
         _ = Updater.CleanUp(program);
+        this.updater = updater;
+        this.program = program;
+        await LookForUpdate(updater);
+    }
+
+    private async Task LookForUpdate(Updater updater)
+    {
+        updater.Key = Keys.Key;
         Updater.Release? release;
         var installed = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         try
         {
             release = await updater.Find(installed);
         }
+        catch (NoAccessException e)
+        {
+            panel.Log($"Suche nach Updates: {e.Message}");
+            if (Keys.MayAsk && IsLoaded) await AskForKey(KeyDialog.Explain(e.Refusal), updater);
+            return;
+        }
         catch (Exception e) // no connection is common and no reason to bother anyone
         {
             panel.Log($"Suche nach Updates: {e.Message}");
             return;
         }
-        if (release == null || !IsLoaded) return;
+        if (!IsLoaded) return;
+        if (release == null)
+        {
+            if (updater.Expires is { } day && day <= DateTime.Today.AddDays(14) && Keys.MayAsk)
+                await AskForKey($"Der Update-Schlüssel läuft am {day:dd.MM.yyyy} ab", updater);
+            return;
+        }
         panel.Log($"Version {release.Version} gefunden, installiert ist {installed}");
         if (new UpdateDialog(updater, release, program, panel.Log) { Owner = this }.ShowDialog() != true) return;
         Close(); // saves the drawing and frees the panel before the new version starts
@@ -479,5 +502,21 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnLog(object sender, RoutedEventArgs e) => new LogDialog(panel.LogText()) { Owner = this }.ShowDialog();
+    private async Task AskForKey(string heading, Updater updater)
+    {
+        if (new KeyDialog(heading, updater, Keys, panel.Log) { Owner = this }.ShowDialog() != true)
+        {
+            Keys.Postpone();
+            return;
+        }
+        ShowToast("Update-Schlüssel gespeichert");
+        await LookForUpdate(updater);
+    }
+
+    private async void OnLog(object sender, RoutedEventArgs e)
+    {
+        var dialog = new LogDialog(panel.LogText()) { Owner = this };
+        dialog.ShowDialog();
+        if (dialog.ChangeKey && updater != null) await AskForKey("Update-Schlüssel eingeben oder erneuern", updater);
+    }
 }

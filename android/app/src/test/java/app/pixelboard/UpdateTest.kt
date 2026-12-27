@@ -1,8 +1,12 @@
 package app.pixelboard
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Looper
+import android.widget.EditText
+import android.widget.TextView
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -15,9 +19,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter.from
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -25,6 +32,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.SocketException
 import java.security.MessageDigest
+import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
@@ -44,6 +52,12 @@ class UpdateTest {
     private val base = "http://127.0.0.1:${server.localPort}"
     private val answers = ConcurrentHashMap<String, Pair<String, ByteArray>>()
     private var installer: Intent? = null
+    private val good = "github_pat_" + "a".repeat(82)
+    private val old = "github_pat_" + "b".repeat(82)
+    private val other = "github_pat_" + "c".repeat(82)
+    private val leaked = ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var closed = false
+    @Volatile private var expires = "2099-01-31 12:00:00 UTC"
 
     /** Just enough of a web server, the one of Java is not visible to Android code. */
     @Before fun start() {
@@ -53,8 +67,18 @@ class UpdateTest {
                 socket.use {
                     val lines = it.getInputStream().bufferedReader()
                     val path = lines.readLine().split(' ')[1]
-                    while (!lines.readLine().isNullOrEmpty()) Unit
-                    val (head, body) = answers[path] ?: ("404 Not Found" to ByteArray(0))
+                    val sent = generateSequence { lines.readLine() }.takeWhile(String::isNotEmpty)
+                        .firstOrNull { line -> line.startsWith("Authorization: Bearer ") }?.substringAfterLast(' ')
+                    if (path == "/storage" && sent != null) leaked += sent
+                    var (head, body) = answers[path] ?: ("404 Not Found" to ByteArray(0))
+                    if (sent == good) head += "\r\nGitHub-Authentication-Token-Expiration: $expires"
+                    val refusal = when { // like GitHub
+                        path == "/storage" -> null
+                        sent == old -> "401 Unauthorized"
+                        closed && sent != good -> "404 Not Found"
+                        else -> null
+                    }
+                    if (refusal != null) { head = refusal; body = ByteArray(0) }
                     try {
                         it.getOutputStream().run {
                             write("HTTP/1.1 $head\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
@@ -78,9 +102,10 @@ class UpdateTest {
         // the fields of GitHub that matter, between some that do not
         serve("/latest", """{"id":1,"tag_name":"$tag","name":"x","body":"- Neu\r\n- Schneller","assets":[
             {"name":"Pixelboard.exe","size":5,"browser_download_url":"$base/exe","digest":null},
-            {"name":"Pixelboard.apk","size":${apk.size},"browser_download_url":"$base/apk","digest":"sha256:$digest"}]}""".toByteArray())
+            {"name":"Pixelboard.apk","url":"$base/api","size":${apk.size},"browser_download_url":"$base/apk","digest":"sha256:$digest"}]}""".toByteArray())
         // GitHub answers downloads with a redirect
         answers["/apk"] = "302 Found\r\nLocation: $base/storage" to ByteArray(0)
+        answers["/api"] = answers["/apk"]!!
         serve("/storage", apk)
     }
 
@@ -127,6 +152,74 @@ class UpdateTest {
         assertThrows(IOException::class.java) { updater.download(longer, target) { true } }
         val other = Updater.Release("9", "", good.url, good.size, "00")
         assertThrows(IOException::class.java) { updater.download(other, target) { true } }
+    }
+
+    private fun refusal(key: String): Updater.Refusal =
+        assertThrows(Updater.NoAccess::class.java) { Updater("$base/latest").also { it.key = key }.find("0.7") }.refusal
+
+    @Test fun privateReleasesNeedAKey() {
+        serveRelease()
+        closed = true
+        assertEquals(Updater.Refusal.NO_KEY, refusal(""))
+        assertEquals(Updater.Refusal.NO_KEY, refusal("x\r\nX: y"))
+        assertEquals(Updater.Refusal.UNKNOWN_KEY, refusal(old))
+        assertEquals(Updater.Refusal.WRONG_REPOSITORY, refusal(other))
+        val updater = Updater("$base/latest").also { it.key = good }
+        val release = updater.find("0.7")!!
+        assertEquals("$base/api", release.url)
+        assertEquals(LocalDate.of(2099, 1, 31), updater.expires)
+        val target = File.createTempFile("update", ".apk")
+        assertTrue(updater.download(release, target) { true })
+        assertArrayEquals(apk, target.readBytes())
+        assertTrue("the key reached the storage", leaked.isEmpty())
+    }
+
+    @Test fun outdatedKeyDoesNoHarmWhilePublic() {
+        serveRelease()
+        val updater = Updater("$base/latest").also { it.key = old }
+        assertEquals("$base/apk", updater.find("0.7")!!.url)
+        assertNull(updater.expires)
+    }
+
+    private val latest get() = ShadowAlertDialog.getLatestAlertDialog()
+    private fun status() = latest.findViewById<TextView>(R.id.key_status).text.toString()
+
+    @Test fun copiedKeyIsTestedAndSaved() {
+        serveRelease()
+        closed = true
+        val activity = startWithUpdate()
+        until { latest != null }
+        assertEquals("Updates brauchen einen Schlüssel", shadowOf(latest).title)
+        latest.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+        assertEquals(KeyPrompt.CREATE, shadowOf(activity).nextStartedActivity.dataString)
+        val field = latest.findViewById<EditText>(R.id.key)
+        field.setText(other)
+        latest.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        until { status() == activity.getString(R.string.key_repository) }
+        assertEquals("", KeyStore(activity).key)
+        activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", good))
+        // back from the browser
+        ReflectionHelpers.callInstanceMethod<Unit>(field.viewTreeObserver, "dispatchOnWindowFocusChange", from(Boolean::class.java, true))
+        assertEquals(good, field.text.toString())
+        latest.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        until { shadowOf(latest).title == "Version 9.10 ist da" }
+        assertEquals(good, KeyStore(activity).key)
+        assertFalse((activity.application as PixelboardApp).panel.logText().contains(good))
+    }
+
+    @Test fun remindsBeforeTheKeyEndsButNotEveryDay() {
+        serveRelease(tag = "v0.1")
+        closed = true
+        expires = "${LocalDate.now().plusDays(5)} 12:00:00 UTC"
+        KeyStore(RuntimeEnvironment.getApplication()).key = good
+        startWithUpdate()
+        until { latest != null }
+        assertEquals("Der Update-Schlüssel läuft am ${KeyPrompt.date(LocalDate.now().plusDays(5))} ab", shadowOf(latest).title)
+        latest.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        until { !latest.isShowing }
+        val store = KeyStore(RuntimeEnvironment.getApplication())
+        assertFalse(store.mayAsk())
+        assertTrue(store.mayAsk(LocalDate.now().plusDays(7)))
     }
 
     private fun startWithUpdate(): MainActivity {

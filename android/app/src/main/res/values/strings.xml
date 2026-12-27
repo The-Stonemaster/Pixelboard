@@ -181,4 +181,21 @@
     <string name="update_progress">Lade Update … %1$d %%</string>
     <string name="update_failed">Das Update konnte nicht geladen werden. Details stehen im Protokoll.</string>
     <string name="update_retry">Noch einmal</string>
+
+    <string name="key_button">Update-Schlüssel</string>
+    <string name="key_needed">Updates brauchen einen Schlüssel</string>
+    <string name="key_expired">Der Update-Schlüssel ist abgelaufen oder ungültig</string>
+    <string name="key_refused">Der Update-Schlüssel darf Pixelboard nicht lesen</string>
+    <string name="key_ends">Der Update-Schlüssel läuft am %1$s ab</string>
+    <string name="key_steps">1. Tippe auf „GitHub öffnen“ und melde dich an.\n2. Wähle bei „Repository access“ „Only select repositories“ und dort Pixelboard, am besten auch stonehub.\n3. Tippe auf „Generate token“, kopiere den Schlüssel und komm hierher zurück.</string>
+    <string name="key_hint">Schlüssel hier einfügen</string>
+    <string name="key_open">GitHub öffnen</string>
+    <string name="key_save">Speichern</string>
+    <string name="key_taken">Kopierter Schlüssel übernommen.</string>
+    <string name="key_testing">Prüfe …</string>
+    <string name="key_unknown">GitHub kennt diesen Schlüssel nicht. Kopier ihn noch einmal vollständig.</string>
+    <string name="key_repository">Der Schlüssel darf Pixelboard nicht lesen. Wähl auf GitHub bei „Only select repositories“ auch Pixelboard aus.</string>
+    <string name="key_offline">GitHub ist gerade nicht erreichbar. Versuch es gleich noch einmal.</string>
+    <string name="key_no_browser">Auf diesem Gerät gibt es keinen Browser.</string>
+    <string name="key_saved">Update-Schlüssel gespeichert</string>
 </resources>

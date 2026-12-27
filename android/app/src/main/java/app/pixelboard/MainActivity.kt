@@ -94,6 +94,12 @@ class MainActivity : Activity() {
         panel.onEvent = ::showEvent
         showState(panel.state)
         if (state == null) updates.check()
+        else if (state.getBoolean("key")) updates.changeKey() // Android closed the app while the browser was open
+    }
+
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        state.putBoolean("key", updates.asksForKey)
     }
 
     override fun onPause() {
@@ -480,6 +486,7 @@ class MainActivity : Activity() {
                 val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, header + text)
                 startActivity(Intent.createChooser(share, getString(R.string.log)))
             }
+            .setNeutralButton(R.string.key_button) { _, _ -> updates.changeKey() }
             .setNegativeButton(R.string.close, null)
             .show()
     }

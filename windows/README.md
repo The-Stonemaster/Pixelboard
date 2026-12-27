@@ -18,6 +18,8 @@ Das Programm braucht das .NET Framework 4.7.2, das seit Windows 10 Version 1803 
   sonst geht der gesammelte Verlauf verloren
 - `src/Updater.cs`, `src/UpdateDialog.xaml(.cs)`: sucht beim Start nach einem neueren Release auf GitHub, tauscht die eigene
   Programmdatei aus und startet neu
+- `src/KeyDialog.xaml(.cs)`, `src/KeyStore.cs`: Schlüssel für Updates aus einem privaten Repository eingeben, erneuern und
+  verschlüsselt in den Einstellungen aufbewahren
 - `installer.nsi`: Setup mit Startmenü-Eintrag, Desktop-Verknüpfung und Deinstallation (NSIS). `%APPDATA%\Pixelboard` bleibt
   beim Entfernen erhalten
 - `src/Installation.cs`: hält nach Updates die Version in der Windows-Liste der installierten Apps aktuell
@@ -35,7 +37,7 @@ Unterste Reihe in Orange: das 5-Stunden-Limit.
 
     dotnet test tests
     dotnet build src -c Release
-    makensis -DVERSION=0.9 installer.nsi
+    makensis -DVERSION=0.10 installer.nsi
 
 Das Programm liegt danach in `src/bin/Release/net472/Pixelboard.exe`. Die `.config` daneben wird nicht gebraucht.
 Das Setup braucht NSIS 3 und landet in `src/bin/Release/Pixelboard-Setup.exe`.
